@@ -1,0 +1,136 @@
+require("dotenv").config();
+const express = require("express") ;
+const mysql = require("mysql2/promise") ;
+const cors = require("cors") ;
+
+const app = express() ;
+
+app.use(express.json()) ;
+app.use(cors());
+
+const PORT = 3000 ;
+
+
+
+const db = mysql.createPool({
+    "host" : "localhost" ,
+    "user" : "root" ,
+    "password" : process.env.DB_PASSWORD,
+    "database" : "weatherapp"
+}) ;
+
+app.get("/search" ,async(req,res) =>{
+    const {city} = req.query ;
+
+    if(!city){
+        return res.status(400).json({message : "Şehir bulunamadı"}) ;
+    }
+
+    try{
+        const locationResponse = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1&language=en&format=json`
+    )
+    
+    const locationData = await locationResponse.json() ;
+
+    if(!locationData.results || locationData.results.length === 0)
+    {
+        return res.status(404).json({message : "Konum bilgisi hatalı"}) ;
+    }
+    
+    const {latitude , longitude} = locationData.results[0] ;
+
+
+    const weatherResponse = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m`
+    )
+
+    const weatherData = await weatherResponse.json() ;
+
+    if(!weatherData.current){
+        return res.status(404).json({message : "Hava durumu bilgisi bulunamadı"}) ;
+    }
+
+    const {temperature_2m : temperature , wind_speed_10m : windSpeed} = weatherData.current ;
+
+    res.status(200).json({
+        city,temperature,windSpeed,latitude,longitude
+    }) ;
+
+    }
+
+    catch(error){
+        console.log(error); 
+        return res.status(500).json({message : "BEKLENMEYEN HATA OLUŞTU..."});        
+    }
+
+})
+
+app.post("/favorites", async(req,res) =>{
+    const {userId ,city ,latitude,longitude} = req.body ;
+
+    if(!userId || !city || !latitude || !longitude){
+        return res.status(400).json({message : "BİLGİLER ALINAMADI"}) ;
+    } 
+    try{
+        const [rows] = await db.query("SELECT * FROM favorites WHERE userId = ? AND city_name = ?",[userId,city]) ;
+
+    if(!rows.length){
+        await db.query("INSERT INTO favorites(userId,city_name,latitude,longitude) VALUES(?,?,?,?)",[userId,city,latitude,longitude]) ;
+        return res.status(201).json({message : "Şehir favorilere eklendi"}) ;
+    }
+    else{
+        return res.status(409).json({message : "Bu şehir favorilerde bulunmaktadır."});
+    }
+}
+    catch(error){
+        console.log(error) ;
+        return res.status(500).json({message : "Beklenmeyen hata"}) ;
+    }
+})
+
+app.get("/favorites",async(req,res) =>{
+    const {userId} = req.query ;
+    if(!userId){
+        return res.status(400).json({message : "KULLANICI BİLGİSİ ALINAMADI"}) ;
+    }
+    try{
+        const [rows] = await db.query("SELECT city_name,latitude,longitude FROM favorites WHERE userId = ?" ,[userId]);
+        
+        if(rows.length === 0){
+            return res.status(404).json("Bu kullanıcının favori şehri bulunmamaktadır");
+        }
+
+        const favoriteCityWeather = await Promise.all(
+            rows.map(async(favorite) =>{
+
+                const {city_name :city , latitude,longitude}  = favorite ;
+
+                const weatherResponse = await fetch(
+                    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m`
+                ) ;
+
+                const weatherData = await weatherResponse.json();
+                if(!weatherData.current){
+                    return null ;
+                }
+                const {temperature_2m : temperature ,wind_speed_10m : windSpeed} = weatherData.current ;
+
+                return{
+                    userId,city,temperature,windSpeed,latitude,longitude 
+                };
+            
+            }
+        )
+    ) 
+    const filteredResult = favoriteCityWeather.filter((item) => item !== null);
+
+    res.json(filteredResult);
+
+}
+    catch(error){
+        console.log(error) ;
+        return res.status(500).json({message : "Beklenmeyen hata oluştu"}) ;
+    }
+})
+app.listen(PORT) ;
