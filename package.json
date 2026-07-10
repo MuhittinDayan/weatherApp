@@ -5,7 +5,7 @@
   "main": "weather.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon ./ratelimit.js localhost 3000"
+    "dev": "nodemon ./weatherapp.js localhost 3000"
   },
   "keywords": [],
   "author": "",
@@ -19,6 +19,7 @@
     "mysql2": "^3.22.6"
   },
   "devDependencies": {
+    "@ljharb/tsconfig": "^0.3.2",
     "nodemon": "^3.1.14"
   }
 }

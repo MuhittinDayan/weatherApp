@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express") ;
 const mysql = require("mysql2/promise") ;
 const cors = require("cors") ;
+const rateLimit = require("express-rate-limit") ;
 
 const app = express() ;
 
@@ -19,7 +20,22 @@ const db = mysql.createPool({
     "database" : "weatherapp"
 }) ;
 
-app.get("/search" ,async(req,res) =>{
+const searchLimiter = rateLimit({
+    windowMs : 60 * 1000 , // 1 dk'yı temsil ediyor
+    max : 20 , // dk de kaç istek
+    message : {message : "To many request , please try again later"}  // istek aşılırsa
+});
+const getFavoritesLimiter = rateLimit({
+    windowMs : 60 * 1000 ,
+    max : 10 ,
+    message : {message : "To many request , please try again later"} 
+});
+const postFavoritesLimiter = rateLimit({
+    windowMs : 60 * 1000 ,
+    max : 15 ,
+    message : {message : "To many request , please try again later"} 
+});
+app.get("/search", searchLimiter ,async(req,res) =>{
     const {city} = req.query ;
 
     if(!city){
@@ -66,7 +82,7 @@ app.get("/search" ,async(req,res) =>{
 
 })
 
-app.post("/favorites", async(req,res) =>{
+app.post("/favorites",postFavoritesLimiter, async(req,res) =>{
     const {userId ,city ,latitude,longitude} = req.body ;
 
     if(!userId || !city || !latitude || !longitude){
@@ -89,7 +105,7 @@ app.post("/favorites", async(req,res) =>{
     }
 })
 
-app.get("/favorites",async(req,res) =>{
+app.get("/favorites",getFavoritesLimiter,async(req,res) =>{
     const {userId} = req.query ;
     if(!userId){
         return res.status(400).json({message : "KULLANICI BİLGİSİ ALINAMADI"}) ;
