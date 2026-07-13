@@ -16,13 +16,20 @@ body{
 .container{
     height:100vh;
 
-    display:flex;
-    flex-direction:column;
-    justify-content:center;
-    align-items:center;
+    display:flex;  
+    /* varsayılan felx yönü A B C D soldan sağa elemanların dizilimi */
+    flex-direction:column; 
+    /* default : row */
+    /* column diyerek yukarıdan aşağıya diziyoruz elemanları */
+    /* burada yön column kolon olarak güncelleniyor */
+    /* elemanlar yukarıdan aşağıya hizalanacak */
+    justify-content:center; /* sağ soldan ortala */
+    align-items:center; /* yukarıdan aşağıya ortala */
 
     gap:16px;
+    /* elemanlar arası otomatik boşluk bırakılır */
     padding:20px;
+
 }
 
 h1{
@@ -100,7 +107,9 @@ button:hover{
 
 .city,
 .temperature,
-.windSpeed{
+.windSpeed,
+.errorMessage,
+.favoritesMessage{
     color:#23486d;
     font-size:26px;
     font-weight:bold;
@@ -112,3 +121,6 @@ button:hover{
     display:flex;
     gap:10px;
 }
+.resultBox {
+    min-height: 90px;
+} 
