@@ -23,7 +23,7 @@ const db = mysql.createPool({
 const searchLimiter = rateLimit({
     windowMs : 60 * 1000 , // 1 dk'yı temsil ediyor
     max : (req) => {
-        return (req.query.longitude && req.query.latitude) ? 3 :15 ;
+        return (req.query.longitude && req.query.latitude) ? 30 :15 ;
     } , // dk de kaç istek
     // eğer latitude longitude gönderilmişse 30 istek hakkı (bu değişkenler gelince 1 istek)
     // bunlardan biri gönderilmemişse 15 istek hakkı tanımlanır (city gelince 2 kere istek)
@@ -39,6 +39,11 @@ const postFavoritesLimiter = rateLimit({
     max : 15 ,
     message : {message : "To many request , please try again later"} 
 });
+const suggestionLimiter = rateLimit({
+    windowMs : 60*1000 ,
+    max : 15 ,
+    message : {message : "To many request , please try again later"}
+}) ;
 
 
 app.get("/search", searchLimiter ,async(req,res) =>{
@@ -77,7 +82,7 @@ app.get("/search", searchLimiter ,async(req,res) =>{
 
             if(!locationData.results || locationData.results.length === 0)
             {
-                return res.status(404).json({message : "Konum bilgisi hatalı"}) ;
+                return res.status(404).json({message : "Şehir bilgisi hatalı"}) ;
             }
             
             const {latitude , longitude} = locationData.results[0] ;
@@ -177,7 +182,7 @@ app.get("/favorites",getFavoritesLimiter,async(req,res) =>{
     }
 })
 
-app.get("/suggestion" ,async(req,res) =>{
+app.get("/suggestion" ,suggestionLimiter,async(req,res) =>{
     const {city} = req.query ;
 
     if(!city){
