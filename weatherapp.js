@@ -22,7 +22,11 @@ const db = mysql.createPool({
 
 const searchLimiter = rateLimit({
     windowMs : 60 * 1000 , // 1 dk'yı temsil ediyor
-    max : 20 , // dk de kaç istek
+    max : (req) => {
+        return (req.query.longitude && req.query.latitude) ? 3 :15 ;
+    } , // dk de kaç istek
+    // eğer latitude longitude gönderilmişse 30 istek hakkı (bu değişkenler gelince 1 istek)
+    // bunlardan biri gönderilmemişse 15 istek hakkı tanımlanır (city gelince 2 kere istek)
     message : {message : "To many request , please try again later"}  // istek aşılırsa
 });
 const getFavoritesLimiter = rateLimit({
@@ -35,44 +39,67 @@ const postFavoritesLimiter = rateLimit({
     max : 15 ,
     message : {message : "To many request , please try again later"} 
 });
+
+
 app.get("/search", searchLimiter ,async(req,res) =>{
     const {city} = req.query ;
+    const {latitude,longitude} = req.query ;
 
     if(!city){
-        return res.status(400).json({message : "Şehir bulunamadı"}) ;
+        return res.status(400).json({message : "Şehir bilgisi alınamadı."}) ;
     }
 
     try{
-        const locationResponse = await fetch(
-        `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1&language=en&format=json`
-    )
-    
-    const locationData = await locationResponse.json() ;
+        if(latitude && longitude){
+            const weatherResponse = await fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m`
+            );
 
-    if(!locationData.results || locationData.results.length === 0)
-    {
-        return res.status(404).json({message : "Konum bilgisi hatalı"}) ;
-    }
-    
-    const {latitude , longitude} = locationData.results[0] ;
+            const weatherData = await weatherResponse.json() ;
+            if(!weatherData.current){
+                return res.status(404).json({message :"Hava durumu bilgisine ulaşılamadı"});
+            }
+            const {temperature_2m :temperature ,wind_speed_10m : windSpeed} = weatherData.current ;
+
+            res.status(200).json({
+                city,temperature,windSpeed,latitude,longitude
+            })
+
+        }
+
+        else{
+
+            const locationResponse = await fetch(
+                `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1&language=en&format=json`
+            )
+            
+            const locationData = await locationResponse.json() ;
+
+            if(!locationData.results || locationData.results.length === 0)
+            {
+                return res.status(404).json({message : "Konum bilgisi hatalı"}) ;
+            }
+            
+            const {latitude , longitude} = locationData.results[0] ;
 
 
-    const weatherResponse = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m`
-    )
+            const weatherResponse = await fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m`
+            )
 
-    const weatherData = await weatherResponse.json() ;
+            const weatherData = await weatherResponse.json() ;
 
-    if(!weatherData.current){
-        return res.status(404).json({message : "Hava durumu bilgisi bulunamadı"}) ;
-    }
+            if(!weatherData.current){
+                return res.status(404).json({message : "Hava durumu bilgisi bulunamadı"}) ;
+            }
 
-    const {temperature_2m : temperature , wind_speed_10m : windSpeed} = weatherData.current ;
+            const {temperature_2m : temperature , wind_speed_10m : windSpeed} = weatherData.current ;
 
-    res.status(200).json({
-        city,temperature,windSpeed,latitude,longitude
-    }) ;
+            res.status(200).json({
+                city,temperature,windSpeed,latitude,longitude
+            }) ;
 
+        }
     }
 
     catch(error){
@@ -149,4 +176,41 @@ app.get("/favorites",getFavoritesLimiter,async(req,res) =>{
         return res.status(500).json({message : "Beklenmeyen hata oluştu"}) ;
     }
 })
+
+app.get("/suggestion" ,async(req,res) =>{
+    const {city} = req.query ;
+
+    if(!city){
+        return res.status(400).json({message :"Şehir bilgisi alınamadı"});
+    }  
+
+    try{
+        const cityResponse = await fetch(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=10&language=en&format=json` 
+        ) ;
+
+        const cityData = await cityResponse.json() ;
+
+        if(!cityData.results || cityData.results.length === 0){
+            return res.status(404).json({message :"Şehir önerisi bulunamadı"});
+        }
+
+        const searchCityData = cityData.results.map((searchCity) =>{
+                //descructuring
+                const {name,latitude,longitude,country} = searchCity ;
+
+                return {
+                    name,latitude,longitude,country
+                }
+            }    
+        )
+        res.status(200).json(searchCityData)
+}
+    catch(error){
+        console.log(error) ;
+        return res.status(500).json({message: "Beklenmeyen hata oluştu"});
+    }
+})
+
+
 app.listen(PORT) ;
