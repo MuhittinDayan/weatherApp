@@ -191,7 +191,7 @@ app.get("/suggestion" ,suggestionLimiter,async(req,res) =>{
 
     try{
         const cityResponse = await fetch(
-            `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=10&language=en&format=json` 
+            `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=8&language=en&format=json` 
         ) ;
 
         const cityData = await cityResponse.json() ;
