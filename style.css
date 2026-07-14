@@ -1,126 +1,184 @@
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
-    font-family:Arial, Helvetica, sans-serif;
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
-body{
-    min-height:100vh;
-    background:url("img/background.png");
-    background-repeat:no-repeat;
-    background-size:cover;
-    background-position:center;
+body {
+    min-height: 100vh;
+    background: url("img/background.png");
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
 }
 
-.container{
-    height:100vh;
-
-    display:flex;  
-    /* varsayılan felx yönü A B C D soldan sağa elemanların dizilimi */
-    flex-direction:column; 
-    /* default : row */
-    /* column diyerek yukarıdan aşağıya diziyoruz elemanları */
-    /* burada yön column kolon olarak güncelleniyor */
-    /* elemanlar yukarıdan aşağıya hizalanacak */
-    justify-content:center; /* sağ soldan ortala */
-    align-items:center; /* yukarıdan aşağıya ortala */
-
-    gap:16px;
-    /* elemanlar arası otomatik boşluk bırakılır */
-    padding:20px;
-
+.container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 35px 20px;
+    gap: 16px;
 }
 
-h1{
-    color:#1e3f63;
-    font-size:42px;
-    letter-spacing:.1rem;
-    text-align:center;
-    margin-bottom:20px;
+h1 {
+    color: #1e3f63;
+    font-size: 42px;
+    letter-spacing: 0.1rem;
+    text-align: center;
+    margin-bottom: 15px;
 }
 
-.search{
-    display:flex;
-    align-items:center;
-    gap:10px;
+.search {
+    width: 410px;
+    display: grid;
+    grid-template-columns: 300px 100px;
+    gap: 10px;
+    align-items: start;
 }
 
 input[type="text"],
-button{
-    height:52px;
-    border-radius:50px;
+button {
+    height: 52px;
+    border-radius: 50px;
 }
 
-input[type="text"]{
-    width:300px;
-
-    border:2px solid rgba(255,255,255,.7);
-
-    background:rgba(255,255,255,.3);
-
-    color:#1f3b5c;
-
-    padding:0 20px;
-
-    font-size:16px;
-
-    text-align:center;
-
-    outline:none;
+input[type="text"] {
+    width: 300px;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.3);
+    color: #1f3b5c;
+    padding: 0 20px;
+    font-size: 16px;
+    text-align: center;
+    outline: none;
 }
 
-input[type="text"]::placeholder{
-    color:#5d7895;
+input[type="text"]::placeholder {
+    color: #5d7895;
 }
 
-button{
-    border:2px solid #2d74b8;
-
-    background:rgba(255,255,255,.25);
-
-    color:#1f4d79;
-
-    padding:0 28px;
-
-    font-size:15px;
-    font-weight:bold;
-
-    cursor:pointer;
-
-    transition:.3s;
+button {
+    border: 2px solid #2d74b8;
+    background: rgba(255, 255, 255, 0.25);
+    color: #1f4d79;
+    padding: 0 28px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
 }
 
-button:hover{
-    background:#2d74b8;
-    color:white;
+button:hover {
+    background: #2d74b8;
+    color: white;
 }
 
-#searchButton{
-    background:#2d74b8;
-    color:white;
+#searchButton {
+    width: 100px;
+    padding: 0;
+    background: #2d74b8;
+    color: white;
 }
 
-#searchButton:hover{
-    background:#1f5f9d;
+#searchButton:hover {
+    background: #1f5f9d;
+}
+
+.suggestionList {
+    grid-column: 1 / 3;
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    max-height: 260px;
+    /* overflow-y: auto; */
+}
+
+.suggestionList:empty {
+    display: none;
+}
+
+.cityList {
+    width: 100%;
+    min-height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(255, 255, 255, 0.4);
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    border-radius: 16px;
+
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.cityList:hover {
+    background: #2d74b8;
+}
+
+.cityList:hover .cityName {
+    color: white;
+}
+
+.cityName {
+    color: #1f3b5c;
+    font-size: 15px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.resultBox {
+    min-height: 90px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
 }
 
 .city,
 .temperature,
 .windSpeed,
 .errorMessage,
-.favoritesMessage{
-    color:#23486d;
-    font-size:26px;
-    font-weight:bold;
-    letter-spacing:.08rem;
-    text-align:center;
+.favoritesMessage {
+    color: #23486d;
+    font-weight: bold;
+    text-align: center;
 }
 
-.favorites{
-    display:flex;
-    gap:10px;
+.city {
+    font-size: 26px;
 }
-.resultBox {
-    min-height: 90px;
-} 
+
+.temperature {
+    font-size: 23px;
+}
+
+.windSpeed {
+    font-size: 19px;
+}
+
+.errorMessage {
+    color: darkred;
+    font-size: 17px;
+}
+
+.favorites {
+    display: flex;
+    gap: 10px;
+}
+
+.favorites a {
+    text-decoration: none;
+}
+
+.favoritesMessage {
+    font-size: 17px;
+}

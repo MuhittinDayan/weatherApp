@@ -4,12 +4,9 @@ const addFavoriteButton = document.getElementById("addFavoriteButton") ;
 const favoritesButton = document.getElementById("favoritesButton") ;
 const favoritesMessage = document.getElementById("favoritesMessage");
 const suggestionList = document.getElementById("suggestionList")
+const resultBox = document.getElementById("resultBox");
 
 
-const city = document.getElementById("city") ;
-const temperature = document.getElementById("temperature") ;
-const windSpeed = document.getElementById("windSpeed") ;
-const errorMessage = document.getElementById("errorMessage") ;
 
 let userId = localStorage.getItem("userId") ;
 if(!userId){
@@ -21,17 +18,12 @@ let lastSearchResult = null;
 let timer ;
 
 searchButton.addEventListener("click" , async() =>{
-
+        
     const searchResponse = await fetch(
         `http://localhost:3000/search?city=${cityInput.value}` // bu alana istek atılacak
     )
     const searchData = await searchResponse.json() ;
     if(searchResponse.ok){
-        
-        city.textContent  = searchData.city ;
-        temperature.textContent  = searchData.temperature ;
-        windSpeed.textContent  = searchData.windSpeed  ;
-        errorMessage.textContent = "" ;
         lastSearchResult = {
             "city"  : searchData.city ,
             "temperature" : searchData.temperature,
@@ -40,20 +32,20 @@ searchButton.addEventListener("click" , async() =>{
             "longitude" : searchData.longitude
     } 
 
+    resultBox.innerHTML=  `<div class="city" latitude="${searchData.latitude}" longitude="${searchData.longitude}">Şehir : ${searchData.city}</div>
+            <div class="temperature" id="temperature">Sıcaklık : ${searchData.temperature} °C</div>
+            <div class="windSpeed" id="windSpeed">Rüzgar Hızı :${searchData.windSpeed} km/h</div>`
+
     }
     else{
-        errorMessage.textContent = searchData.message ;
-        city.textContent = "" ;
-        temperature.textContent = "";
-        windSpeed.textContent = "" ;
+        resultBox.innerHTML = `<div class="errorMessage" id="errorMessage">${searchData.message}</div>`
     }
-    
     
 })
 
 addFavoriteButton.addEventListener("click" ,async() =>{
     if(!lastSearchResult){
-        favoritesMessage.textContent = "Lütfen şehir arayınız" ;
+        favoritesMessage.textContent = "Lütfen şehir arayınız veya seçiniz ..." ;
         return ;
     }
     const {city,latitude,longitude} = lastSearchResult ;
@@ -71,6 +63,8 @@ addFavoriteButton.addEventListener("click" ,async() =>{
 })
 
 cityInput.addEventListener("keyup" ,async()=>{
+       resultBox.innerHTML = "" ;
+
     clearTimeout(timer) ;
     timer = setTimeout (async()=>{
         const suggestionListResponse =  await fetch(
@@ -84,7 +78,7 @@ cityInput.addEventListener("keyup" ,async()=>{
                 // "longitude": 32.85427,
                 // "country": "Republic of Türkiye"
             const {name,country,latitude,longitude} = suggestion  ;
-            return `<div class="cityList" data-lat ="${latitude}"  data-lon ="${longitude}">
+            return `<div class="cityList" data-lat ="${latitude}"  data-lon ="${longitude}" data-name="${name}">
                     <div class="cityName">${name} , ${country} </div>
                 </div>` ;
             })
@@ -98,26 +92,35 @@ suggestionList.addEventListener("click" , async(event) =>{
 
     const clickedItem = event.target.closest(".cityList") ;
 
+    if(!clickedItem){
+        resultBox.innerHTML=  "Doğru tıklama yapılmadı ..."
+        return ;
+    }
+
     const cityLat = clickedItem.dataset.lat ;
-    const cityLon = clickedItem.dataset.lat ;
-    const cityName = clickedItem.querySelector(".cityList").textContent ;
+    const cityLon = clickedItem.dataset.lon ;
+    const cityName = clickedItem.dataset.name ;
      
     const weatherResponse = await fetch(
-        `http://localhost:3000/search?city=${cityName}`
+        `http://localhost:3000/search?city=${cityName}&latitude=${cityLat}&longitude=${cityLon}`
     )
 
     const weatherData = await weatherResponse.json() ;
 
     if(weatherResponse.ok){
-        city.textContent = weatherData.city ;
-        temperature.textContent = weatherData.temperature ;
-        windSpeed.textContent = weatherData.windSpeed ;
-        errorMessage.textContent = "" ;
+        lastSearchResult = {
+            "city"  : weatherData.city ,
+            "temperature" : weatherData.temperature,
+            "windSpeed" : weatherData.windSpeed,
+            "latitude" : weatherData.latitude,
+            "longitude" : weatherData.longitude
+        }
+        resultBox.innerHTML = `<div class="city" id="city">Şehir : ${weatherData.city}</div>
+            <div class="temperature" id="temperature">Sıcaklık : ${weatherData.temperature} °C</div>
+            <div class="windSpeed" id="windSpeed">Rüzgar Hızı : ${weatherData.windSpeed} km/h</div>`
     }
     else{
-        errorMessage.textContent = errorMessage.message ;
-        city.textContent = "" ;
-        windSpeed.textContent = "" ;
-        temperature.textContent = "" ;
+        resultBox.innerHTML = `<div class="errorMessage" id="errorMessage">${weatherData.message}</div>`
     }
+    suggestionList.innerHTML = "" ;
 })
